@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: kad-universiti
+    runtime: docker
+    plan: 0.5c-512mb
+    region: singapore
+    healthCheckPath: /api/health
+    disk:
+      name: kad-universiti-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: KAD_DATA_DIR
+        value: /var/data
+      - key: KAD_FRONTEND_DIR
+        value: /app/frontend
+      - key: KAD_ROOM_PASSWORD
+        sync: false
