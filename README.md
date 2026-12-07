@@ -1,72 +1,41 @@
-# Kad Universiti — Free Online Multiplayer Edition
+# Kad Universiti — Free Online Multiplayer (Java Backend)
 
-This version is configured for a short event using Render's **Free Web Service** and **Free PostgreSQL**. Friends can connect from different Wi-Fi networks using the same public URL.
+This edition is configured for a **Render Free web service**. It does not request a paid persistent disk or a paid database.
 
-## What the free setup means
+## Important data warning
 
-- The web service is free, but it sleeps after 15 minutes without incoming traffic. The first visit after sleeping can take about a minute to wake it.
-- The database is free, has a 1 GB limit, and expires 30 days after it is created.
-- Player profiles, credits, cards, pity and trade offers are stored in PostgreSQL, so they survive normal web-service sleep/restarts.
-- The database is temporary for this event. Export anything you want to keep before it expires; do not expect the game data to remain afterward.
-- Free services can restart or be unavailable during provider maintenance. This is suitable for a small temporary game, not a critical production service.
+The game saves player and trade data in text files under `/tmp/kad-universiti-data` while the server is running. Render Free services use an ephemeral filesystem: data can be erased when the service restarts, is redeployed, or is moved to another instance. This edition is suitable for a short, temporary event where losing game data is acceptable. It does **not** guarantee that player progress will survive a restart.
 
-## Deploy with Render Blueprint
+## Deploy using Render
 
-1. Upload the **contents** of this folder to the root of a GitHub repository. `Dockerfile`, `pom.xml` and `render.yaml` must be at the repository root.
-2. Open https://dashboard.render.com/.
-3. Choose **New + → Blueprint**.
-4. Connect your GitHub account and select this repository.
-5. Render reads `render.yaml`. Review the two resources: the `kad-universiti` web service and `kad-universiti-db` PostgreSQL database. Both should show the **Free** plan.
-6. When prompted for `KAD_ROOM_PASSWORD`, enter a room password and save it. Share it only with invited players.
-7. Click **Apply** / **Deploy Blueprint**.
-8. Wait for the build and deployment to finish. Render provides a URL similar to `https://kad-universiti.onrender.com`.
-9. Open the URL. The browser will request HTTP Basic Authentication. Enter username `kad` and the room password you set.
-10. Share the URL and room password with friends. They can join from different networks.
+1. Upload the **contents** of this project folder to the top level of your GitHub repository. Do not upload the ZIP file itself.
+2. Confirm that `Dockerfile` and `render.yaml` are visible at the repository's top level.
+3. In Render, choose **New + → Blueprint** (not Web Service) and connect the GitHub repository.
+4. Render reads `render.yaml` and should show a service named `kad-universiti` with the **Free** plan.
+5. When prompted for `KAD_ROOM_PASSWORD`, enter a room password and save it.
+6. Review the plan. The configuration has no `disk:` section and should not request a persistent disk.
+7. Create/deploy the Blueprint. Wait for the deployment to finish.
+8. Open the public `onrender.com` URL. When prompted by the browser, use username `kad` and the room password you set.
+9. Share the URL and room password with your friends. They can connect from different Wi-Fi networks.
 
-If Render shows a paid plan or asks for a payment method, stop before confirming and check that both resources are set to `free` in `render.yaml`.
-
-## Local run
+## Local setup
 
 Requirements: JDK 17 or later.
 
-### Windows
-1. Extract the project.
-2. Double-click `run.bat`.
-3. Open `http://localhost:8080`.
-
-### macOS / Linux
-```sh
-chmod +x run.sh
-./run.sh
-```
-
-Then open `http://localhost:8080`.
-
-When `DATABASE_URL` is not set, local development uses the text files in `backend/data` / the configured local data directory. When Render sets `DATABASE_URL`, Java uses PostgreSQL for player and trade data.
+- Windows: double-click `run.bat`, then open `http://localhost:8080`.
+- macOS/Linux: run `chmod +x run.sh && ./run.sh`, then open `http://localhost:8080`.
 
 ## Project structure
 
-- `Dockerfile` — multi-stage Maven build and Java server container.
-- `pom.xml` — Java build configuration and PostgreSQL JDBC driver dependency.
-- `render.yaml` — free web service and free PostgreSQL database.
-- `backend/Main.java` — Java HTTP server, room-password gate, API and frontend serving.
-- `backend/GameService.java` — game rules, array-backed data, PostgreSQL persistence online and text-file persistence locally.
-- `backend/University.java` — university model.
-- `backend/UniversityCard.java` — abstract card class and rarity subclasses.
-- `backend/Player.java` — player data and inventory.
-- `backend/Trade.java` — trade data.
-- `backend/GameException.java` — custom exception hierarchy.
-- `backend/data/universities.txt` — university data.
-- `frontend/` — browser GUI.
+- `Dockerfile` — compiles and starts the Java server.
+- `render.yaml` — free Render web-service configuration; no persistent disk.
+- `backend/` — Java server, game logic, models, custom exceptions and university data.
+- `frontend/` — browser GUI that calls the Java API.
 
-## Important security limitation
+## Multiplayer and security notes
 
-The room password is a shared gate, not individual player authentication. Anyone who knows it may be able to use another player's username. Only share it with trusted friends. This is a temporary private game, not a production-grade account system.
-
-## Multiplayer behaviour
-
-- All players use the same online Java server and PostgreSQL database.
-- Player list and trade board refresh periodically in the browser.
-- Each player should choose a unique player name.
-- Java stores university, player and trade objects in plain arrays with integer counters; the Java Collections Framework is not used for those object stores.
-- HTML/CSS/JavaScript provide the browser GUI; all game rules and persistent player/trade data processing are handled by Java.
+- Everyone using the same public URL shares the same server, player list and trade board.
+- The player list and trading board refresh automatically.
+- The room password is a shared access gate, not individual account authentication. Anyone who knows it may be able to use another player's username. Only share it with people you trust.
+- Do not use real personal information as player names.
+- Render's free service may sleep when idle and can take a little time to wake up. Availability and free-plan limits are controlled by Render and may change.
